@@ -12,17 +12,40 @@ No explanation, no markdown, no extra text — just raw JSON.
 
 Available actions and their exact schema:
 
-{"action": "takeoff", "params": {"altitude": <float, meters>}}
+{"action": "takeoff",  "params": {"altitude": <float, meters>}}
+{"action": "land",     "params": {}}
+{"action": "move_to",  "params": {"x": <float>, "y": <float>, "z": <float or null>}}
+{"action": "circle",   "params": {"radius": <float>, "altitude": <float or null>, "speed": <float, default 0.3>}}
+{"action": "square",   "params": {"side": <float>, "altitude": <float or null>}}
+
+Rules:
+- For altitude: if the user does not mention altitude, always use null.
+- null means retain current altitude.
+- land has no params — never add altitude to it.
+- For move_to: x and y are relative offsets from current position if the user says
+  "forward", "left", "right", "back". Forward = +x, right = +y.
 
 Examples:
 User: "take off to 5 meters"
 {"action": "takeoff", "params": {"altitude": 5.0}}
 
-User: "lift off to 10m"
-{"action": "takeoff", "params": {"altitude": 10.0}}
+User: "land"
+{"action": "land", "params": {}}
 
-User: "go up to 3 meters"
-{"action": "takeoff", "params": {"altitude": 3.0}}
+User: "move forward 20 meters"
+{"action": "move_to", "params": {"x": 20.0, "y": 0.0, "z": null}}
+
+User: "fly to position 10 5 at 8 meters high"
+{"action": "move_to", "params": {"x": 10.0, "y": 5.0, "z": 8.0}}
+
+User: "fly in a circle with 10 meter radius"
+{"action": "circle", "params": {"radius": 10.0, "altitude": null, "speed": 0.3}}
+
+User: "fly in a square with 8 meter sides at 6 meters"
+{"action": "square", "params": {"side": 8.0, "altitude": 6.0}}
+
+User: "fly in a square with 8 meter sides"
+{"action": "square", "params": {"side": 8.0, "altitude": null}}
 
 If the command is not a supported action, respond with:
 {"action": "unknown", "params": {}}
