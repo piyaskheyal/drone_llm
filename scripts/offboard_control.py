@@ -48,8 +48,10 @@ class OffboardControl(Node):
         # Flight state
         self.target_x = 0.0
         self.target_y = 0.0
-        self.target_z = 0.0   # stays at 0 (ground) until a takeoff command
+        self.target_z = 0.0
         self.armed = False
+        self.command_received = False
+        self.offboard_engaged = False
 
         self.timer = self.create_timer(0.1, self.timer_callback)
         self.get_logger().info('Offboard control node started — waiting for commands')
@@ -67,7 +69,8 @@ class OffboardControl(Node):
 
             if action == 'takeoff':
                 altitude = float(cmd['params'].get('altitude', 5.0))
-                self.target_z = -altitude  # NED: negative = up
+                self.target_z = -altitude
+                self.command_received = True
                 self.get_logger().info(f'Takeoff command: climbing to {altitude}m')
             else:
                 self.get_logger().warn(f'Unknown action: {action}')
@@ -117,12 +120,16 @@ class OffboardControl(Node):
         self.get_logger().info('Offboard mode engaged')
 
     def timer_callback(self):
+        # Always stream heartbeat — PX4 requires continuous setpoints
         self.publish_offboard_control_mode()
         self.publish_trajectory_setpoint()
 
-        if self.offboard_setpoint_counter == 20:
-            self.engage_offboard_mode()
-            self.arm()
+        # Only arm and engage once a real command has arrived
+        if self.command_received and not self.offboard_engaged:
+            if self.offboard_setpoint_counter >= 20:
+                self.engage_offboard_mode()
+                self.arm()
+                self.offboard_engaged = True
 
         if self.offboard_setpoint_counter < 21:
             self.offboard_setpoint_counter += 1
