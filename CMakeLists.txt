@@ -16,6 +16,7 @@ ament_python_install_package(scripts)
 
 install(PROGRAMS
   scripts/px4_odom_translator.py
+  scripts/offboard_control.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
